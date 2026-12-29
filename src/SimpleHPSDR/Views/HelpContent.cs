@@ -241,9 +241,9 @@ While the touch layout is on, Config, the station guide and the other windows op
 """),
 
         ("Retro front panel", """
-The retro layout runs SimpleHPSDR from a drawn front panel in the style of a classic 1990s HF transceiver: knobs, keys, a fluorescent display and an analogue meter scale. It is only another way of working the same radio. Every setting it changes is the same one the desktop layout changes, and switching back loses nothing.
+The retro layout runs SimpleHPSDR from a drawn front panel laid out like an Icom IC-765: knobs, keys, a two-colour fluorescent display and a needle meter, each where that radio has it. It is only another way of working the same radio. Every setting it changes is the same one the desktop layout changes, and switching back loses nothing.
 
-To open it, right-click the view button under the panadapter and choose Retro layout (front panel), pick Retro (front panel) from the touch layout's View button, or choose Retro in Config > Radio > Layout. Automatic never picks it. Starting the app with --retro opens it for one run. To leave, right-click anywhere on the panel: the menu has Desktop, Touch, Small window and Config, and turns the panadapter on or off. MENU on the panel opens Config.
+To open it, right-click the view button under the panadapter and choose Retro layout (front panel), pick Retro (front panel) from the touch layout's View button, or choose Retro in Config > Radio > Layout. Automatic never picks it. Starting the app with --retro opens it for one run. To leave, right-click anywhere on the panel: the menu has Desktop, Touch, Small window and Config, turns the panadapter on or off, and dims the display. CONFIG on the panel opens Config.
 
 The panel scales with the window and keeps its shape, so make the window larger to read the small lettering. Hover over any knob, key or lamp for what it does in SimpleHPSDR.
 
@@ -252,41 +252,43 @@ SCOPE, a small key under the display, shows RX1's panadapter on a monitor standi
 
 ## Knobs and keys
 - Turn a knob with the mouse wheel, by dragging up (clockwise) or down, or with the arrow keys once it has focus. Knobs that stand for a setting follow it: change the volume elsewhere and AF turns.
-- Click a key. A lit LED means that function is on.
-- The large knob tunes the slice in use by the tuning step; FINE makes it 1 Hz a click, and F.LOCK locks the frequency. M.CH/VFO.CH tunes in 10 kHz steps, and the 1 MHz keys jump a megahertz.
-- Controls the app has no counterpart for (the NOTCH knob, AF VBT, ANTI, CAR, PROCESSOR OUT, SCAN, TF-SET, TF-W, M/S, TX M.CH and the SUB NB level) still turn and click; their tooltip says "not connected".
+- Click a key. A lit LED, or the bright line on a black switch, means that function is on.
+- FUNC gives the next key its second function: a digit starts keying in a frequency, CLEAR adds the RIT offset to the frequency, WRITE clears the memory. SimpleHPSDR adds a few of its own; each key's tooltip names them.
+- FAST/SLOW, SELECT, MIC TONE and the NOTCH knob have no counterpart in the app. They still move; their tooltip says "not connected".
 
-## The display
-- The large frequency is the slice in use; the SUB row is the other of A and B. The annunciators show the mode, filter, RIT, XIT, split, lock, memory mode and so on.
-- The top meter row is the S-meter on receive and output power on transmit. On transmit the middle row shows SWR, ALC or compression: METER SWR/COMP steps between SWR and compression, METER ALC picks ALC. Compression is an estimate.
-- A line of small grey text under the display repeats the app's status messages, such as a knob's new value.
-- DIM dims the display only.
+## The display and meter
+- The large digits are the VFO in use, or the transmit frequency while transmitting. Beside them are the RIT or ⊿TX offset and, in red, the memory number.
+- The needle is the S-meter on receive. On transmit the METER switch chooses SWR, Po (power), ALC or COMP. Compression is an estimate. Ic and Vc are on the switch, but the radio doesn't report them.
+- The line under the meter repeats the app's status messages, such as a knob's new value.
 
-## Bands, entry and memories
-- The band keys go to 160, 80, 40, 30, 20, 17, 15, 12 and 10 m, back where you last were on each; 29 MHz goes to 29.000. 60 m and 6 m are reached by direct entry.
-- Direct entry: press ENT, key the digits on the band keys, then ENT again. A number below 100 is in MHz, above it in kHz. CLR cancels.
-- QUICK MEMO M.IN saves your frequency to the band stack; MR recalls the band's saved frequencies in turn, newest first.
-- MEMORY M.IN: press once and choose one of the 48 memories with M.CH (the status line names each), press again to store; CLR cancels. M▸VFO recalls the chosen memory. RX M.CH turns on memory mode, where the M.CH knob steps through the stored memories; M▸VFO goes back to the VFO.
+## Bands, entry and tuning
+- The band keys go to 160, 80, 40, 30, 20, 17, 15, 12 and 10 m, back where you last were on each; 29 goes to 29.000. 60 m and 6 m are reached by direct entry.
+- Direct entry: FUNC, the digits, the point if you need it, then ENT. A number below 100 is in MHz, above it in kHz. FUNC cancels.
+- The large knob tunes by the tuning step; TS selects a digit for it to change instead, marked in red under the digit: each press moves one digit left, from 10 Hz to 10 MHz and round again. The digits to its right stay as they are, and it carries into those on its left. FUNC, TS goes back to the tuning step. LOCK locks the frequency. DOWN and UP jump a megahertz.
 
-## Two slices
-- A is slice A1. B is the second slice: A2, or B1 on radios with one slice per panadapter.
-- RX A and RX B choose which slice you listen to and tune; RX B turns B on (on your frequency) if it's off. TX A and TX B choose which slice transmits: with RX on A and TX on B you are working split, and SPLIT shows on the display. They only select; nothing is keyed.
-- SUB turns B on or off. TX VFO/SUB tunes it, and SUB AF sets its volume. A=B copies the slice in use to the other; RX↔SUB swaps them.
+## VFOs and split
+- VFO A is slice A1. VFO B is the second slice: A2, or B1 on radios with one slice per panadapter. It is a second receiver, so while B is on you hear both; FUNC, VFO A/B turns B on or off.
+- VFO A/B goes to the other VFO and transmit goes with it. SPLIT transmits on the other one; then VFO A/B exchanges the two. A=B makes the other the same as this one.
+
+## Memories
+- MEMORY-CH chooses one of the 48 memories; WRITE stores your frequency and mode in it (twice to replace one). M▸VFO recalls it. They are the same memories as the Mem buttons.
+- VFO/MEMO is memory mode, where MEMORY-CH steps through the stored memories. SCAN goes through them by itself and waits up to 10 seconds on a signal over S5; tuning or transmitting stops it.
+
+## Modes and filters
+- SSB is LSB below 10 MHz and USB above; press again for the other. CW/N, RTTY/N and AM/N choose the mode, then switch between its usual filter and the next narrower. FM/TONE switches the transmit tone once in FM. DATA changes between SSB and the digital mode on the same sideband.
+- IF SHIFT moves the filter up or down without changing its width: press the key, then turn the knob. RX TONE sets the filter's high cut. CW 250Hz is a 250 Hz filter for CW. NOTCH is the automatic notch.
 
 ## Receive
 - AF is the volume; RF is the AGC threshold (AGC-T), the nearest thing to an RF gain. SQL fully anticlockwise is squelch off; turn it up and squelch comes on at that level.
-- AGC: OFF is fixed gain, AUTO automatic AGC, FAST, MID and SLOW manual AGC at that speed.
-- ATT steps 0, 6, 12 and 18 dB; any step above 0 turns the preamp off. AIP is lit while the preamp is off; pressing it turns the preamp on and ATT to 0.
-- NB 1 and NB 2 switch the noise blankers; NB LEVEL sets their shared threshold (clockwise blanks more). NOTCH is the automatic notch.
-- The filter: SSB SLOPE TUNE HIGH and LOW move the high and low cuts, and IF VBT sets the width about the middle. FILTER 8.83 steps to the next wider preset and 455 to the next narrower; the display shows the width and the preset.
-- RIT and XIT switch the offsets, the RIT/XIT knob moves whichever is on, and CLEAR sets them to zero. PITCH is the CW pitch, KEY SPEED the keyer speed.
+- AGC: OFF is fixed gain, FAST and SLOW manual AGC at that speed. Right-click the switch for automatic AGC.
+- PRE/ATT chooses the preamp, neither, or 10, 20 or 30 dB of attenuation.
+- NB and NB WIDE are noise blankers 1 and 2; NB LEVEL sets their shared threshold (clockwise blanks more).
 
 ## Transmit
-- REC/SEND transmits (MOX); AT TUNE sends the tune carrier. While anything is on the air, either key unkeys everything. ON AIR is lit while transmitting.
-- PWR is the drive; while the tune carrier is on it sets the tune level. MIC is the microphone gain.
-- PROC switches the speech compressor, and PROCESSOR IN sets its gain. The rest of the transmit audio is in Config > TX Audio.
-- VOX switches VOX, with GAIN (clockwise is more sensitive) and DELAY beside it. MONI lets you hear yourself on transmit, and the MONI knob sets that level. FULL/SEMI is CW break-in on or off.
-- VOICE plays voice keyer message 1 on the air; press again to stop.
+- On a receiver, such as an RTL-SDR or RSP, these controls stay on the panel but do nothing; the status line says the radio is receive only.
+- The TRANSMIT lever transmits (MOX); TUNER sends the tune carrier. While anything is on the air, either one unkeys everything.
+- RF PWR is the drive; while the tune carrier is on it sets the tune level. MIC GAIN is the microphone gain. COMP switches the speech compressor; its gain and the rest of the transmit audio are in Config > TX Audio.
+- VOX switches VOX, with VOX GAIN (clockwise is more sensitive) and VOX DELAY. MONI lets you hear yourself on transmit, and MONITOR GAIN sets that level. FULL BK-IN is CW break-in on or off.
 
 ## POWER
 Not connected, POWER opens the radio picker. Connected, hold it for a second to disconnect and choose another; a short press only says so.
@@ -1009,6 +1011,8 @@ Logging, digital and contest programs can control the radio through Config > CAT
 
 - TCI suits WSJT-X, JTDX, loggers and skimmers. Programs see the radio as SimpleHPSDR.
 - CAT is the older method that most logging programs use, over the network or a serial port. It acts as a Kenwood TS-2000, so choose TS-2000 as the radio in the other program.
+- Panel CAT adds Thetis's ZZ commands for the retro front panel's controls. Turn on the CAT server as well, and point the program at the panel CAT port (TCP 19190, or a serial port): commands it doesn't have go on to the CAT server. The list is in the README. If the program goes away while transmitting, the radio is unkeyed.
+- CI-V is Icom's method, for programs that control an Icom: choose IC-765 (address 2C). It works over a serial port, or over TCP on this computer. It covers frequency, mode, VFO A and B, split, the memories and the memory scan. An IC-765 has no transmit command, so CI-V can't key the radio; use TCI or CAT for that.
 
 Turn on the server you need and note the port. Network changes need Apply now; the radio reconnects in a few seconds.
 

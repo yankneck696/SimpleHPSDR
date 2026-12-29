@@ -211,10 +211,25 @@ public sealed class Settings
     public string Layout { get; set; } = "Automatic";
     /// <summary>Retro layout: the panadapter above the front panel (its SCOPE key).</summary>
     public bool RetroSpectrum { get; set; } = true;
-    /// <summary>Retro layout: the DIM key, the drawn display at half brightness.</summary>
+    /// <summary>Retro layout: the drawn display and meter at half brightness.</summary>
     public bool RetroDim { get; set; }
-    /// <summary>Retro layout: the display's middle meter on transmit, Swr, Comp or Alc (the METER keys).</summary>
+    /// <summary>Retro layout: what the needle shows on transmit (the METER switch): Swr, Po, Alc, Comp, Ic or Vc.</summary>
     public string RetroMeter { get; set; } = "Swr";
+    /// <summary>The CI-V port, for programs set to an Icom IC-765: on, its serial
+    /// port ("" for TCP on this computer), and how it talks.</summary>
+    public bool CivOn { get; set; }
+    public string CivPort { get; set; } = "";
+    public int CivBaud { get; set; } = 9600;
+    public int CivTcpPort { get; set; } = 7650;
+    /// <summary>Send each command back before its answer, as the one-wire CI-V bus does.</summary>
+    public bool CivEcho { get; set; } = true;
+    /// <summary>Send frequency and mode changes as they happen.</summary>
+    public bool CivTransceive { get; set; } = true;
+    /// <summary>The panel CAT port: Thetis "ZZ" commands for the retro panel's controls.</summary>
+    public bool PanelCatOn { get; set; }
+    public string PanelCatPort { get; set; } = "";
+    public int PanelCatBaud { get; set; } = 115200;
+    public int PanelCatTcpPort { get; set; } = 19190;
     /// <summary>Desktop layout: the controls in a panel at the side of the panadapter instead of above and below it.</summary>
     public bool SidePanel { get; set; }
     /// <summary>The extra meters (SNR, AGC, the transmit chain) are open.</summary>

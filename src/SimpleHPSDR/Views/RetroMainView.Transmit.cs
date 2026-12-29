@@ -5,18 +5,13 @@ using SimpleHPSDR.ViewModels;
 namespace SimpleHPSDR.Views;
 
 /// <summary>
-/// The retro panel's transmit side (step 5 of the retro view plan): REC/SEND,
-/// AT TUNE, MIC and PWR, the processor, VOX, MONI, FULL/SEMI, VOICE, the
-/// transmit meters and the ON AIR lamp. Every key calls what the other
-/// layouts' buttons already set; nothing here keys the radio except the
-/// operator's own press of SEND, AT TUNE or VOICE.
+/// The retro panel's transmit side: the TRANSMIT lever, TUNER, SPLIT, MIC GAIN
+/// and RF PWR, COMP, VOX, MONI, FULL BK-IN and the needle meter. Every key
+/// calls what the other layouts' buttons already set; nothing here keys the
+/// radio except the operator's own TRANSMIT, TUNER or FUNC, SPEECH.
 /// </summary>
 public partial class RetroMainView
 {
-    // The ALC bracket on the display (18 segments) ends where the app starts
-    // warning, 10 dB of gain reduction.
-    private const double AlcSegmentsPerDb = 18.0 / 10;
-
     private bool _compLoaded;
     private Window? _activationWindow;
 
@@ -26,22 +21,24 @@ public partial class RetroMainView
         SendKey.Click += (_, _) => Do(vm =>
         {
             if (vm.IsTransmitting) Unkey(vm);
-            else vm.MoxOn = true;
+            // A receiver may still key a rig beside it.
+            else if (vm.MoxAvailable) vm.MoxOn = true;
+            else vm.Status = "This radio is receive only.";
         });
-        AtTuneKey.Click += (_, _) => Do(vm =>
+        AtTuneKey.Click += (_, _) => DoTransmit(vm =>
         {
             if (vm.IsTransmitting) Unkey(vm);
             else vm.TunOn = true;
         });
-        VoiceKey.Click += (_, _) => Do(vm => vm.FireVoiceKeyer(1));
+        SplitKey.Click += (_, _) => DoTransmit(vm => _ = vm.SetSplitAsync(!vm.IsSplit));
 
         // ---- levels ----
-        MicKnob.Turned += (_, _) => Do(vm =>
+        MicKnob.Turned += (_, _) => DoTransmit(vm =>
         {
             vm.MicGainDb = Math.Round(MicKnob.Value);
             vm.Status = $"MIC {vm.MicGainDb:0} dB";
         });
-        PwrKnob.Turned += (_, _) => Do(vm =>
+        PwrKnob.Turned += (_, _) => DoTransmit(vm =>
         {
             // While the tune carrier is on, PWR sets the tune level.
             if (vm.TunOn)
@@ -57,36 +54,31 @@ public partial class RetroMainView
         });
 
         // ---- speech processor ----
-        ProcKey.Click += (_, _) => Do(vm =>
+        ProcKey.Click += (_, _) => DoTransmit(vm =>
         {
             vm.SetCompressor(!vm.CompressorOn, vm.CompressorGainDb);
             vm.Status = vm.CompressorOn ? $"Processor on, {vm.CompressorGainDb:0.#} dB." : "Processor off.";
         });
-        ProcInKnob.Turned += (_, _) => Do(vm =>
-        {
-            vm.SetCompressor(vm.CompressorOn, ProcInKnob.Value);
-            vm.Status = $"PROCESSOR IN {vm.CompressorGainDb:0.#} dB" + (vm.CompressorOn ? "" : " (PROC is off)");
-        });
 
         // ---- VOX, break-in, monitor ----
-        VoxKey.Click += (_, _) => Do(vm => vm.VoxOn = !vm.VoxOn);
-        VoxGainKnob.Turned += (_, _) => Do(vm =>
+        VoxKey.Click += (_, _) => DoTransmit(vm => vm.VoxOn = !vm.VoxOn);
+        VoxGainKnob.Turned += (_, _) => DoTransmit(vm =>
         {
             // Clockwise is more sensitive: a lower threshold.
             vm.VoxThresholdDb = -Math.Round(VoxGainKnob.Value);
             vm.Status = $"VOX threshold {vm.VoxThresholdDb:0} dB";
         });
-        VoxDelayKnob.Turned += (_, _) => Do(vm =>
+        VoxDelayKnob.Turned += (_, _) => DoTransmit(vm =>
         {
             vm.VoxDelayMs = VoxDelayKnob.Value;
             vm.Status = $"VOX delay {vm.VoxDelayMs:0} ms";
         });
-        BreakInKey.Click += (_, _) => Do(vm =>
+        BreakInKey.Click += (_, _) => DoTransmit(vm =>
         {
             vm.CwBreakIn = !vm.CwBreakIn;
             vm.Status = vm.CwBreakIn ? "CW break-in on." : "CW break-in off: SEND keys the radio for CW.";
         });
-        MoniKey.Click += (_, _) => Do(vm =>
+        MoniKey.Click += (_, _) => DoTransmit(vm =>
         {
             // On: hear yourself while transmitting. Off: both monitor switches off.
             bool on = vm.MonitorPreview || vm.MonitorOnTransmit;
@@ -94,33 +86,27 @@ public partial class RetroMainView
             if (!on && vm.VoxOn && !vm.VoxHeadphones)
                 vm.Status = "MONI is paused while VOX is on (headphone mode in the VOX settings lets it run).";
         });
-        MoniKnob.Turned += (_, _) => Do(vm =>
+        MoniKnob.Turned += (_, _) => DoTransmit(vm =>
         {
             vm.MonitorPct = MoniKnob.Value;
             vm.Status = $"Monitor {vm.MonitorPctText}";
         });
 
-        // ---- meter keys: SWR, and again COMP; ALC (this radio has no Ic reading) ----
-        MeterSwrKey.Click += (_, _) => SetMeter(MeterKind() == VfdMidMeter.Swr ? VfdMidMeter.Comp : VfdMidMeter.Swr);
-        MeterAlcKey.Click += (_, _) =>
+        // ---- the METER switch: its positions are RetroMeterKind's, in order ----
+        MeterSwitch.Turned += (_, _) => Do(vm =>
         {
-            if (MeterKind() == VfdMidMeter.Alc && _wired is { } vm)
-                vm.Status = "Ic: the radio gives no PA current reading, so ALC stays.";
-            SetMeter(VfdMidMeter.Alc);
-        };
+            var kind = (RetroMeterKind)MeterSwitch.SelectedIndex;
+            vm.AppSettings.RetroMeter = kind.ToString();
+            vm.AppSettings.Save();
+            if (kind is RetroMeterKind.Ic or RetroMeterKind.Vc)
+                vm.Status = $"{kind}: the radio doesn't report it, so the needle rests on transmit.";
+        });
     }
 
     private void SetTransmitKnobRanges()
     {
-        static void Range(RetroKnob k, double min, double max, double step)
-        {
-            k.Minimum = min;
-            k.Maximum = max;
-            k.Step = step;
-        }
         Range(MicKnob, -20, 40, 1);
         Range(PwrKnob, 0, 100, 1);
-        Range(ProcInKnob, 0, MainViewModel.CompressorMaxDb, 0.5);
         Range(VoxGainKnob, 0, 60, 1);
         Range(VoxDelayKnob, 100, 2000, 20);
         Range(MoniKnob, 0, 100, 2);
@@ -132,39 +118,19 @@ public partial class RetroMainView
         if (vm.TunOn) vm.TunOn = false;
     }
 
-    private VfdMidMeter MeterKind() =>
-        _wired is { } vm && Enum.TryParse<VfdMidMeter>(vm.AppSettings.RetroMeter, out var k) ? k : Display.MidMeterKind;
+    private static RetroMeterKind MeterKind(MainViewModel vm) =>
+        Enum.TryParse<RetroMeterKind>(vm.AppSettings.RetroMeter, out var k) && Enum.IsDefined(k) ? k : RetroMeterKind.Swr;
 
-    private void SetMeter(VfdMidMeter kind)
+    /// <summary>As Do, for what needs a transmitter. On a receiver the control
+    /// stays on the panel and says so; Refresh puts a turned knob back.</summary>
+    private void DoTransmit(Action<MainViewModel> action) => Do(vm =>
     {
-        if (_wired is not { } vm)
-        {
-            Display.MidMeterKind = kind;
-            return;
-        }
-        vm.AppSettings.RetroMeter = kind.ToString();
-        vm.AppSettings.Save();
-        QueueRefresh();
-    }
-
-    // Everything on the panel that only matters with a transmitter: hidden on a receiver
-    // (a USB receiver, or the engine running receive only), keys, knobs, lamps and their labels.
-    private Control[] TransmitOnly => _transmitOnly ??=
-    [
-        SendKey, AtTuneKey, VoiceKey, VoxKey, BreakInKey, MoniKey, ProcKey,
-        ProcInKnob, ProcOutKnob, MicKnob, PwrKnob, MeterSwrKey, MeterAlcKey,
-        CarKnob, MoniKnob, VoxDelayKnob, AntiVoxKnob, VoxGainKnob, TxAKey, TxBKey, TxMKey,
-        OnAirLamp, AtTuneLamp,
-        TxLabelMan, TxLabelSemi, TxLabelMoniOff, TxLabelProc, TxLabelMicPwr, TxLabelMeter, TxLabelSwr, TxLabelComp, TxLabelAlc, TxLabelIc, TxLabelVox, TxLabelCar, TxLabelMoni, TxLabelDelay, TxLabelAnti, TxLabelGain, TxLabelTx,
-    ];
-    private Control[]? _transmitOnly;
+        if (vm.CanTransmit) action(vm);
+        else vm.Status = "This radio is receive only.";
+    });
 
     private void RefreshTransmit(MainViewModel vm, bool on)
     {
-        foreach (var c in TransmitOnly) c.IsVisible = vm.CanTransmit;
-        // A USB receiver whose rig link keys the rig: SEND and the ON AIR lamp are all there is to show.
-        SendKey.IsVisible = OnAirLamp.IsVisible = vm.MoxAvailable;
-
         if (!on) _compLoaded = false;
         else if (!_compLoaded)
         {
@@ -172,26 +138,24 @@ public partial class RetroMainView
             _ = vm.LoadCompressorAsync();
         }
 
-        // Meters: power on top, the chosen meter in the middle.
+        // The meter: signal on receive, what the switch says on transmit.
         bool tx = on && vm.IsTransmitting;
-        var kind = MeterKind();
-        Display.Transmitting = tx;
-        Display.PowerFullScale = vm.PowerScaleWatts;
-        Display.MidMeterKind = kind;
-        if (tx) Display.TopMeter = VfdDisplay.SegmentsForWatts(vm.FwdWatts, vm.PowerScaleWatts);
-        Display.MidMeter = !tx ? 0 : kind switch
+        var kind = MeterKind(vm);
+        MeterSwitch.SelectedIndex = (int)kind;
+        Meter.PowerFullScale = vm.PowerScaleWatts;
+        Meter.Needle = !on ? 0 : !tx ? RetroAnalogMeter.ForDbm(vm.SignalDbm) : kind switch
         {
-            VfdMidMeter.Alc => Math.Min(VfdDisplay.MeterSegments, vm.TxAlcDb * AlcSegmentsPerDb),
-            VfdMidMeter.Comp => Math.Min(VfdDisplay.MeterSegments, vm.TxCompDb),
-            _ => VfdDisplay.SegmentsForSwr(vm.TxSwr),
+            RetroMeterKind.Swr => RetroAnalogMeter.ForSwr(vm.TxSwr),
+            RetroMeterKind.Po => RetroAnalogMeter.ForWatts(vm.FwdWatts, vm.PowerScaleWatts),
+            RetroMeterKind.Alc => RetroAnalogMeter.ForAlc(vm.TxAlcDb),
+            RetroMeterKind.Comp => RetroAnalogMeter.ForComp(vm.TxCompDb),
+            _ => 0,
         };
-        MeterSwrKey.Lit = on && kind is VfdMidMeter.Swr or VfdMidMeter.Comp;
-        MeterAlcKey.Lit = on && kind == VfdMidMeter.Alc;
 
-        // Lamps.
+        // Lamps, switches and the lever.
         OnAirLamp.Lit = tx;
-        AtTuneLamp.Lit = on && vm.TunOn;
         SendKey.Lit = on && vm.MoxOn;
+        AtTuneKey.Lit = WaitLamp.Lit = TunerLamp.Lit = on && vm.TunOn;
         ProcKey.Lit = on && vm.CompressorOn;
         VoxKey.Lit = on && vm.VoxOn;
         BreakInKey.Lit = on && vm.CwBreakIn;
@@ -201,7 +165,6 @@ public partial class RetroMainView
         MicKnob.Value = vm.MicGainDb;
         PwrKnob.Maximum = vm.TunOn ? vm.TuneCeilingPct : vm.DriveCeilingPct;
         PwrKnob.Value = vm.TunOn ? vm.TunePct : vm.DrivePct;
-        ProcInKnob.Value = vm.CompressorGainDb;
         VoxGainKnob.Value = -vm.VoxThresholdDb;
         VoxDelayKnob.Maximum = vm.VoxDelayMaximum;
         VoxDelayKnob.Value = vm.VoxDelayMs;

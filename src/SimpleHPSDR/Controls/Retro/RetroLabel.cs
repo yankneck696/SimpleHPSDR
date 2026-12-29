@@ -27,6 +27,11 @@ public sealed class RetroLabel : Control
     public static readonly StyledProperty<double> LetterSpacingProperty =
         AvaloniaProperty.Register<RetroLabel, double>(nameof(LetterSpacing));
 
+    public static readonly StyledProperty<bool> BoxedProperty =
+        AvaloniaProperty.Register<RetroLabel, bool>(nameof(Boxed));
+
+    /// <summary>A thin box round the text: what a control does after FUNC.</summary>
+    public bool Boxed { get => GetValue(BoxedProperty); set => SetValue(BoxedProperty, value); }
     public string? Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
     /// <summary>Text size in panel units (the mockup's font-size).</summary>
     public double TextSize { get => GetValue(TextSizeProperty); set => SetValue(TextSizeProperty, value); }
@@ -40,7 +45,7 @@ public sealed class RetroLabel : Control
     static RetroLabel()
     {
         AffectsRender<RetroLabel>(TextProperty, TextSizeProperty, AnchorProperty, ForegroundProperty,
-            ItalicProperty, LetterSpacingProperty);
+            ItalicProperty, LetterSpacingProperty, BoxedProperty);
         IsHitTestVisibleProperty.OverrideDefaultValue<RetroLabel>(false);
     }
 
@@ -52,5 +57,9 @@ public sealed class RetroLabel : Control
         int anchor = Anchor switch { RetroAnchor.Start => -1, RetroAnchor.End => 1, _ => 0 };
         RetroPaint.Label(ctx, Text, 0, 0, TextSize, Foreground, anchor,
             Italic ? RetroPaint.ItalicFace : null, LetterSpacing);
+        if (!Boxed) return;
+        double w = RetroPaint.Text(Text, TextSize, RetroPaint.LabelBrush).WidthIncludingTrailingWhitespace * RetroPaint.Squeeze + TextSize * 0.6;
+        double left = anchor < 0 ? -TextSize * 0.3 : anchor > 0 ? TextSize * 0.3 - w : -w / 2;
+        ctx.DrawRectangle(null, new Pen(Foreground ?? RetroPaint.LabelBrush, 0.5), new Rect(left, -TextSize * 0.98, w, TextSize * 1.26), 0.8, 0.8);
     }
 }

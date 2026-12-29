@@ -219,7 +219,7 @@ if (args.Contains("--usb"))
     }
 }
 // --diversity: a radio with two receive inputs, diversity on, so the Div button
-// (desktop, touch drawer) and the retro panel's THRU/AUTO lamp show.
+// (desktop, touch drawer) shows.
 if (args.Contains("--diversity"))
 {
     vm.HasRx2Jack = true;
@@ -330,16 +330,15 @@ if (main.FindDescendantOfType<RetroMainView>() is { } retro)
     SetProp(vm, "TxAlcDb", 6.0);
     SetProp(vm, "TxCompDb", 9.0);
     SetProp(vm, "CompressorOn", true);
-    var display = retro.FindControl<SimpleHPSDR.Controls.Retro.VfdDisplay>("Display")!;
+    var needle = retro.FindControl<SimpleHPSDR.Controls.Retro.RetroAnalogMeter>("Meter")!;
     var onAir = retro.FindControl<SimpleHPSDR.Controls.Retro.RetroLamp>("OnAirLamp")!;
-    foreach (var meter in new[] { "Swr", "Alc", "Comp" })
+    foreach (var meter in new[] { "Swr", "Po", "Alc", "Comp" })
     {
         vm.AppSettings.RetroMeter = meter;
         Notify(vm, "IsTransmitting");
         Make(main, 1400, 490);
         Shot(main, mainPrefix + "main-1400x490-tx-" + meter.ToLowerInvariant());
-        report.AppendLine($"PROBE retro TX {meter}: transmitting {display.Transmitting}, top {display.TopMeter:0.0}, "
-            + $"mid {display.MidMeterKind} {display.MidMeter:0.0}, ON AIR {onAir.Lit}");
+        report.AppendLine($"PROBE retro TX {meter}: needle {needle.Needle:0.00}, TRANSMIT {onAir.Lit}");
     }
     SetField("_moxOn", false);
     SetProp(vm, "FwdWatts", 0.0);

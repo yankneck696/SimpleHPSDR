@@ -607,6 +607,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             G2PanelStatusText = G2PanelStatus,
             G2PanelFound = G2PanelProduct,
             RestartDial = RestartDial,
+            RestartCiv = RestartCiv,
+            CivState = CivStatus,
+            RestartPanelCat = RestartPanelCat,
+            PanelCatState = PanelCatStatus,
             DialStatusText = DialStatus,
             RadioName = _radio is { } r && r.Label.EndsWith(" " + r.Ip) ? r.Label[..^(r.Ip.Length + 1)] : null,
         };
@@ -735,6 +739,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         StartClock();
         StartDial();
+        StartCiv();
+        StartPanelCat();
         _engine.ComputerAudio = !_settings.AudioToRadio;
         _engine.NativeG2 = _settings.G2Computer;
         _engine.Stopped += code => Dispatcher.UIThread.Post(() => _ = OnEngineStoppedAsync(code));
@@ -1823,6 +1829,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try { _clockTimer.Stop(); _cpuTimer.Stop(); } catch (InvalidOperationException) { }
         try { UnkeyForShutdown(); } catch (Exception) { }
         try { StopG2PanelForShutdown(); } catch (Exception) { }
+        try { StopCiv(); } catch (Exception) { }
+        try { _panelCat?.Stop(); } catch (Exception) { }
         try { _dial.Stop(); } catch (Exception) { }   // gives the dial its own keys and volume back
         if (_client is not null && _radio is not null)
         {

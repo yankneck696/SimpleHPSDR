@@ -1009,6 +1009,52 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </Border>
+
+            <TextBlock Text="PANEL CAT (HPSDR ZZ COMMANDS)" Classes="label" Margin="2,4,0,0" />
+            <Border Classes="panel">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" FontSize="12" TextWrapping="Wrap"
+                           Text="Thetis's ZZ commands for the retro front panel's controls: VFOs, split, RIT, filter, IF shift, AGC, squelch, noise blankers, memories, scan, VOX, monitor and the rest. Commands it doesn't have go on to the CAT server above, so tick that too. Point the program here instead of at the CAT server." />
+                <CheckBox Content="Panel CAT port" IsChecked="{Binding PanelCatOn}" />
+                <Grid ColumnDefinitions="Auto,200,Auto,110,Auto,130" ColumnSpacing="8">
+                  <TextBlock Text="Serial port" VerticalAlignment="Center" />
+                  <AutoCompleteBox Grid.Column="1" Text="{Binding PanelCatPort, UpdateSourceTrigger=LostFocus}" MinimumPrefixLength="0"
+                                   PlaceholderText="empty: use TCP" ItemsSource="{Binding SerialPortNames}" />
+                  <TextBlock Grid.Column="2" Text="Baud" VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="3" ItemsSource="{Binding PanelCatBaudRates}" SelectedItem="{Binding PanelCatBaud}" HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Column="4" Text="TCP port" VerticalAlignment="Center" />
+                  <NumericUpDown Grid.Column="5" Value="{Binding PanelCatTcpPort}" Minimum="1024" Maximum="65535" Increment="1" FormatString="0" />
+                </Grid>
+                <TextBlock Text="{Binding PanelCatState}" Classes="label" FontSize="11" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="CI-V (AS AN ICOM IC-765)" Classes="label" Margin="2,4,0,0" />
+            <Border Classes="panel">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" FontSize="12" TextWrapping="Wrap"
+                           Text="For programs that control an Icom: pick IC-765 in the program (CI-V address 2C). It sets and reads the frequency and mode, and works VFO A and B, split, the memories and memory scan. An IC-765 has no transmit command, so CI-V can't key the radio." />
+                <WrapPanel ItemSpacing="14" LineSpacing="6">
+                  <CheckBox Content="CI-V port" IsChecked="{Binding CivOn}" />
+                  <CheckBox Content="Send changes (transceive)" IsChecked="{Binding CivTransceive}"
+                            ToolTip.Tip="Send the frequency and mode as you change them, without being asked" />
+                  <CheckBox Content="Echo" IsChecked="{Binding CivEcho}"
+                            ToolTip.Tip="Repeat each command before its answer, as Icom's one-wire bus does. Turn it off if the program reports garbled or doubled answers." />
+                </WrapPanel>
+                <Grid ColumnDefinitions="Auto,200,Auto,110,Auto,130" ColumnSpacing="8">
+                  <TextBlock Text="Serial port" VerticalAlignment="Center" />
+                  <AutoCompleteBox Grid.Column="1" Text="{Binding CivPort, UpdateSourceTrigger=LostFocus}" MinimumPrefixLength="0"
+                                   PlaceholderText="empty: use TCP" ItemsSource="{Binding SerialPortNames}" />
+                  <TextBlock Grid.Column="2" Text="Baud" VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="3" ItemsSource="{Binding CivBaudRates}" SelectedItem="{Binding CivBaud}" HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Column="4" Text="TCP port" VerticalAlignment="Center" />
+                  <NumericUpDown Grid.Column="5" Value="{Binding CivTcpPort}" Minimum="1024" Maximum="65535" Increment="1" FormatString="0" />
+                </Grid>
+                <TextBlock Classes="label" FontSize="11" TextWrapping="Wrap"
+                           Text="On one computer, a program that needs a COM port needs a virtual pair (com0com, for one): one end here, the other in the program. With the serial port empty, CI-V listens on the TCP port, for this computer only." />
+                <TextBlock Text="{Binding CivState}" Classes="label" FontSize="11" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

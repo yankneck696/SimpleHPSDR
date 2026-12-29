@@ -15,18 +15,6 @@ public sealed partial class MainViewModel
     /// needed), staying on the slice in use.</summary>
     public Task CopySliceToAsync(int from, int to) => CopySliceAsync(from, to);
 
-    /// <summary>One filter button wider (-1) or narrower (+1) for the current mode.</summary>
-    public void StepFilterPreset(int by) => StepFilter(by);
-
-    /// <summary>A slice's own AF trim in dB (its volume slider's value).</summary>
-    public double SliceAfDb(int rx) => rx is >= 0 and < MaxSlices ? _sliceAfRows[rx]?.Value ?? 0 : 0;
-
-    /// <summary>Nudge a slice's AF trim, as the G2 panel's A/B AF knobs do.</summary>
-    public void NudgeSliceAfDb(int rx, double delta) { if (rx is >= 0 and < MaxSlices) NudgeSliceAf(rx, delta); }
-
-    /// <summary>The filter button in use (F1 to F5), or "" for a custom filter.</summary>
-    public string FilterSlotName => Filters.FirstOrDefault(f => f.IsSelected)?.SlotName ?? "";
-
     // ---- transmit meters as numbers ----------------------------------------
     // The other layouts show SWR and ALC as text; the retro panel's bar meters
     // need the numbers. Set with the text in UpdateTxMeters, reset with it.

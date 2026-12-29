@@ -4,139 +4,79 @@ using Avalonia.Media;
 
 namespace SimpleHPSDR.Controls.Retro;
 
-/// <summary>What the middle meter row shows.</summary>
-public enum VfdMidMeter { Swr, Alc, Comp }
-
 /// <summary>
-/// The retro view's fluorescent display, drawn in code: the main, transmit
-/// and sub frequencies in seven-segment digits, the annunciators, three bar
-/// meters of 30 segments each and the analogue sub-scale. It is 720 x 116
-/// panel units and scales to whatever box it is given. It only shows what its
-/// properties say; it knows nothing of the radio or the view model.
+/// The retro view's two-colour fluorescent display, drawn in code: the
+/// frequency to 10 Hz, the RIT/⊿TX offset and the memory number in
+/// seven-segment digits, with the modes above and the status words below. It
+/// is 342 x 84 panel units and scales to whatever box it is given. It only
+/// shows what its properties say; it knows nothing of the radio or the view model.
 /// </summary>
 public sealed class VfdDisplay : Control
 {
     public static readonly StyledProperty<bool> PowerOnProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(PowerOn), true);
     public static readonly StyledProperty<bool> DimProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Dim));
     public static readonly StyledProperty<long> MainHzProperty = AvaloniaProperty.Register<VfdDisplay, long>(nameof(MainHz));
+    public static readonly StyledProperty<int> SelectedDigitProperty = AvaloniaProperty.Register<VfdDisplay, int>(nameof(SelectedDigit));
     public static readonly StyledProperty<string?> EntryTextProperty = AvaloniaProperty.Register<VfdDisplay, string?>(nameof(EntryText));
     public static readonly StyledProperty<int> OffsetHzProperty = AvaloniaProperty.Register<VfdDisplay, int>(nameof(OffsetHz));
-    public static readonly StyledProperty<long> TxHzProperty = AvaloniaProperty.Register<VfdDisplay, long>(nameof(TxHz));
-    public static readonly StyledProperty<long> SubHzProperty = AvaloniaProperty.Register<VfdDisplay, long>(nameof(SubHz));
-    public static readonly StyledProperty<bool> SubOnProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(SubOn));
-    public static readonly StyledProperty<string?> RxVfoProperty = AvaloniaProperty.Register<VfdDisplay, string?>(nameof(RxVfo), "A");
-    public static readonly StyledProperty<bool> SplitProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Split));
-    public static readonly StyledProperty<bool> TfWatchProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(TfWatch));
-    public static readonly StyledProperty<bool> FLockProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(FLock));
-    public static readonly StyledProperty<bool> DataProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Data));
-    public static readonly StyledProperty<bool> PrgProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Prg));
-    public static readonly StyledProperty<bool> ScanProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Scan));
-    public static readonly StyledProperty<bool> MScrProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(MScr));
+    public static readonly StyledProperty<int> MemoryNumberProperty = AvaloniaProperty.Register<VfdDisplay, int>(nameof(MemoryNumber), 1);
+    public static readonly StyledProperty<string?> ModeProperty = AvaloniaProperty.Register<VfdDisplay, string?>(nameof(Mode));
+    public static readonly StyledProperty<string?> VfoProperty = AvaloniaProperty.Register<VfdDisplay, string?>(nameof(Vfo), "A");
+    public static readonly StyledProperty<bool> MemoProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Memo));
     public static readonly StyledProperty<bool> RitProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Rit));
     public static readonly StyledProperty<bool> XitProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Xit));
-    public static readonly StyledProperty<bool> FineProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Fine));
-    public static readonly StyledProperty<bool> MChProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(MCh));
-    public static readonly StyledProperty<string?> Filter1TextProperty = AvaloniaProperty.Register<VfdDisplay, string?>(nameof(Filter1Text));
-    public static readonly StyledProperty<string?> Filter2TextProperty = AvaloniaProperty.Register<VfdDisplay, string?>(nameof(Filter2Text));
-    public static readonly StyledProperty<double> TopMeterProperty = AvaloniaProperty.Register<VfdDisplay, double>(nameof(TopMeter));
-    public static readonly StyledProperty<double> MidMeterProperty = AvaloniaProperty.Register<VfdDisplay, double>(nameof(MidMeter));
-    public static readonly StyledProperty<double> SubMeterProperty = AvaloniaProperty.Register<VfdDisplay, double>(nameof(SubMeter));
-    public static readonly StyledProperty<bool> TransmittingProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Transmitting));
-    public static readonly StyledProperty<VfdMidMeter> MidMeterKindProperty = AvaloniaProperty.Register<VfdDisplay, VfdMidMeter>(nameof(MidMeterKind));
-    public static readonly StyledProperty<double> PowerFullScaleProperty = AvaloniaProperty.Register<VfdDisplay, double>(nameof(PowerFullScale), 150.0);
+    public static readonly StyledProperty<bool> ToneProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Tone));
+    public static readonly StyledProperty<bool> NarrowProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Narrow));
+    public static readonly StyledProperty<bool> GeneProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Gene));
+    public static readonly StyledProperty<bool> SplitProperty = AvaloniaProperty.Register<VfdDisplay, bool>(nameof(Split));
 
     /// <summary>Off: the glass is dark, as with the radio switched off.</summary>
     public bool PowerOn { get => GetValue(PowerOnProperty); set => SetValue(PowerOnProperty, value); }
-    /// <summary>The DIM key: everything lit at half brightness.</summary>
+    /// <summary>Everything lit at half brightness.</summary>
     public bool Dim { get => GetValue(DimProperty); set => SetValue(DimProperty, value); }
-    /// <summary>The big frequency, shown to 10 Hz. It also places the pointer on the analogue scale.</summary>
+    /// <summary>The big frequency, shown to 10 Hz.</summary>
     public long MainHz { get => GetValue(MainHzProperty); set => SetValue(MainHzProperty, value); }
-    /// <summary>While not null, the digits keyed in so far (kHz) take the big frequency's place.</summary>
+    /// <summary>The digit the dial changes, marked underneath: 10 Hz is 1, 10 MHz is 7, 0 none.</summary>
+    public int SelectedDigit { get => GetValue(SelectedDigitProperty); set => SetValue(SelectedDigitProperty, value); }
+    /// <summary>While not null, the digits keyed in so far take the big frequency's place.</summary>
     public string? EntryText { get => GetValue(EntryTextProperty); set => SetValue(EntryTextProperty, value); }
-    /// <summary>The RIT/XIT offset shown beside the big frequency.</summary>
+    /// <summary>The RIT or ⊿TX offset beside the big frequency.</summary>
     public int OffsetHz { get => GetValue(OffsetHzProperty); set => SetValue(OffsetHzProperty, value); }
-    /// <summary>The transmit frequency, on the upper small row.</summary>
-    public long TxHz { get => GetValue(TxHzProperty); set => SetValue(TxHzProperty, value); }
-    /// <summary>The sub receiver's frequency, on the lower small row, in amber, while <see cref="SubOn"/>.</summary>
-    public long SubHz { get => GetValue(SubHzProperty); set => SetValue(SubHzProperty, value); }
-    public bool SubOn { get => GetValue(SubOnProperty); set => SetValue(SubOnProperty, value); }
-    /// <summary>Which of the A, B and M marks is lit: "A", "B" or "M".</summary>
-    public string? RxVfo { get => GetValue(RxVfoProperty); set => SetValue(RxVfoProperty, value); }
-    public bool Split { get => GetValue(SplitProperty); set => SetValue(SplitProperty, value); }
-    public bool TfWatch { get => GetValue(TfWatchProperty); set => SetValue(TfWatchProperty, value); }
-    public bool FLock { get => GetValue(FLockProperty); set => SetValue(FLockProperty, value); }
-    public bool Data { get => GetValue(DataProperty); set => SetValue(DataProperty, value); }
-    public bool Prg { get => GetValue(PrgProperty); set => SetValue(PrgProperty, value); }
-    public bool Scan { get => GetValue(ScanProperty); set => SetValue(ScanProperty, value); }
-    public bool MScr { get => GetValue(MScrProperty); set => SetValue(MScrProperty, value); }
+    /// <summary>The memory selected, 1 up, in red at the right.</summary>
+    public int MemoryNumber { get => GetValue(MemoryNumberProperty); set => SetValue(MemoryNumberProperty, value); }
+    /// <summary>Which mode name is lit: "LSB", "USB", "CW", "RTTY", "AM" or "FM".</summary>
+    public string? Mode { get => GetValue(ModeProperty); set => SetValue(ModeProperty, value); }
+    /// <summary>Which VFO is lit: "A" or "B".</summary>
+    public string? Vfo { get => GetValue(VfoProperty); set => SetValue(VfoProperty, value); }
+    /// <summary>Memory mode: MEMO is lit instead of a VFO.</summary>
+    public bool Memo { get => GetValue(MemoProperty); set => SetValue(MemoProperty, value); }
     public bool Rit { get => GetValue(RitProperty); set => SetValue(RitProperty, value); }
+    /// <summary>⊿TX.</summary>
     public bool Xit { get => GetValue(XitProperty); set => SetValue(XitProperty, value); }
-    /// <summary>The star that marks fine tuning.</summary>
-    public bool Fine { get => GetValue(FineProperty); set => SetValue(FineProperty, value); }
-    public bool MCh { get => GetValue(MChProperty); set => SetValue(MChProperty, value); }
-    /// <summary>The width shown under "8.83", for example "2.7k".</summary>
-    public string? Filter1Text { get => GetValue(Filter1TextProperty); set => SetValue(Filter1TextProperty, value); }
-    /// <summary>The width shown under "455".</summary>
-    public string? Filter2Text { get => GetValue(Filter2TextProperty); set => SetValue(Filter2TextProperty, value); }
-    /// <summary>The top bar meter, 0 to 30 segments: signal on receive
-    /// (<see cref="SegmentsForDbm"/>), power on transmit (<see cref="SegmentsForWatts"/>).</summary>
-    public double TopMeter { get => GetValue(TopMeterProperty); set => SetValue(TopMeterProperty, value); }
-    /// <summary>The middle bar meter, 0 to 30 segments; <see cref="MidMeterKind"/> says of what.</summary>
-    public double MidMeter { get => GetValue(MidMeterProperty); set => SetValue(MidMeterProperty, value); }
-    /// <summary>The sub receiver's signal, 0 to 30 segments.</summary>
-    public double SubMeter { get => GetValue(SubMeterProperty); set => SetValue(SubMeterProperty, value); }
-    /// <summary>On transmit the top row is the power meter, with its own scale.</summary>
-    public bool Transmitting { get => GetValue(TransmittingProperty); set => SetValue(TransmittingProperty, value); }
-    public VfdMidMeter MidMeterKind { get => GetValue(MidMeterKindProperty); set => SetValue(MidMeterKindProperty, value); }
-    /// <summary>The watts at the right-hand end of the power scale.</summary>
-    public double PowerFullScale { get => GetValue(PowerFullScaleProperty); set => SetValue(PowerFullScaleProperty, value); }
+    /// <summary>The FM subaudible tone is on.</summary>
+    public bool Tone { get => GetValue(ToneProperty); set => SetValue(ToneProperty, value); }
+    /// <summary>A filter narrower than the mode's usual one.</summary>
+    public bool Narrow { get => GetValue(NarrowProperty); set => SetValue(NarrowProperty, value); }
+    /// <summary>General coverage: the frequency is outside the amateur bands.</summary>
+    public bool Gene { get => GetValue(GeneProperty); set => SetValue(GeneProperty, value); }
+    public bool Split { get => GetValue(SplitProperty); set => SetValue(SplitProperty, value); }
 
     /// <summary>The display's size in panel units.</summary>
-    public const double DesignWidth = 720, DesignHeight = 116;
-    public const int MeterSegments = 30;
-
-    /// <summary>Signal in dBm to segments: S9 (-73 dBm) is 18, two segments
-    /// an S unit below it, four segments for every 20 dB above.</summary>
-    public static double SegmentsForDbm(double dbm) =>
-        Math.Clamp(dbm <= -73 ? 18 + (dbm + 73) / 3 : 18 + (dbm + 73) / 5, 0, MeterSegments);
-
-    /// <summary>Power to segments, full scale at <paramref name="fullScaleWatts"/>.</summary>
-    public static double SegmentsForWatts(double watts, double fullScaleWatts) =>
-        fullScaleWatts > 0 ? Math.Clamp(watts / fullScaleWatts * MeterSegments, 0, MeterSegments) : 0;
-
-    /// <summary>SWR to segments on the SWR scale: 1.5 is 5, 2 is 9, 3 is 13 (where the red starts).</summary>
-    public static double SegmentsForSwr(double swr)
-    {
-        if (double.IsNaN(swr) || swr <= 1) return swr > 0 ? 1 : 0;
-        if (swr <= 2) return 1 + (swr - 1) * 8;
-        if (swr <= 3) return 9 + (swr - 2) * 4;
-        return Math.Min(MeterSegments, 13 + 17 * (1 - 3 / swr));
-    }
+    public const double DesignWidth = 342, DesignHeight = 84;
 
     static VfdDisplay() =>
-        AffectsRender<VfdDisplay>(PowerOnProperty, DimProperty, MainHzProperty, EntryTextProperty, OffsetHzProperty,
-            TxHzProperty, SubHzProperty, SubOnProperty, RxVfoProperty, SplitProperty, TfWatchProperty, FLockProperty,
-            DataProperty, PrgProperty, ScanProperty, MScrProperty, RitProperty, XitProperty, FineProperty, MChProperty,
-            Filter1TextProperty, Filter2TextProperty, TopMeterProperty, MidMeterProperty, SubMeterProperty,
-            TransmittingProperty, MidMeterKindProperty, PowerFullScaleProperty);
+        AffectsRender<VfdDisplay>(PowerOnProperty, DimProperty, MainHzProperty, SelectedDigitProperty, EntryTextProperty, OffsetHzProperty,
+            MemoryNumberProperty, ModeProperty, VfoProperty, MemoProperty, RitProperty, XitProperty,
+            ToneProperty, NarrowProperty, GeneProperty, SplitProperty);
 
-    private static readonly Color Vfd = Color.Parse("#e6f4ff"), Amber = Color.Parse("#ffab36"), Red = Color.Parse("#ff4a3a");
+    private static readonly Color Vfd = Color.Parse("#e6f4ff"), Red = Color.Parse("#ff3d2e");
     private static readonly IBrush VfdBrush = new SolidColorBrush(Vfd);
-    private static readonly IBrush AmberBrush = new SolidColorBrush(Amber);
     private static readonly IBrush RedBrush = new SolidColorBrush(Red);
-    private static readonly IBrush Unlit = new SolidColorBrush(Color.Parse("#1c1e20"));       // an annunciator that is off
-    private static readonly IBrush SegmentOff = new SolidColorBrush(Color.Parse("#131517"));  // a digit segment that is off
-    private static readonly IBrush BarOff = new SolidColorBrush(Color.Parse("#141618"));
-    private static readonly IBrush Ink = new SolidColorBrush(Color.Parse("#050505"));         // lettering on a lit box
-    private static readonly IBrush Surround = new SolidColorBrush(Color.Parse("#050506"));
-    private static readonly IBrush Glass = RetroPaint.Vertical((0, "#0c0d0e"), (0.12, "#030303"), (1, "#070708"));
-    private static readonly IBrush GlassPrint = new SolidColorBrush(Color.Parse("#b9bec3"));
-    private static readonly IPen Sheen = new Pen(new SolidColorBrush(Color.FromArgb(22, 255, 255, 255)), 0.5);
-
-    // Everything below is in the mockup's panel coordinates, where the
-    // display's top left corner is at (158, 16).
-    private const double OriginX = 158, OriginY = 16;
-    private const double BarX = 216, BarPitch = 5.9, BarW = 4.3, BarH = 5;
+    private static readonly IBrush Unlit = new SolidColorBrush(Color.Parse("#2a1918"));       // a word that is off
+    private static readonly IBrush SegmentOff = new SolidColorBrush(Color.Parse("#1f1414"));  // a digit segment that is off
+    private static readonly IBrush Surround = new SolidColorBrush(Color.Parse("#0a0808"));
+    private static readonly IBrush Glass = RetroPaint.Vertical((0, "#1c1212"), (0.15, "#0d0808"), (1, "#100a0a"));
+    private static readonly IPen Sheen = new Pen(new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)), 0.5);
 
     protected override Size MeasureOverride(Size available) => new(DesignWidth, DesignHeight);
 
@@ -144,187 +84,88 @@ public sealed class VfdDisplay : Control
     {
         if (Bounds.Width <= 0 || Bounds.Height <= 0) return;
         double k = Math.Min(Bounds.Width / DesignWidth, Bounds.Height / DesignHeight);
-        using var _ = ctx.PushTransform(Matrix.CreateTranslation(-OriginX, -OriginY) * Matrix.CreateScale(k, k));
+        using var _ = ctx.PushTransform(Matrix.CreateScale(k, k));
 
-        ctx.DrawRectangle(Surround, null, new Rect(158, 16, 720, 116), 4, 4);
-        ctx.DrawRectangle(Glass, null, new Rect(161, 19, 714, 110), 3, 3);
-        ctx.DrawLine(Sheen, new Point(165, 19.6), new Point(871, 19.6));
-        RetroPaint.Label(ctx, "DUAL FREQUENCY RECEIVE", 796, 31, 5.8, GlassPrint);
+        ctx.DrawRectangle(Surround, null, new Rect(0, 0, DesignWidth, DesignHeight), 2, 2);
+        ctx.FillRectangle(Glass, new Rect(3, 3, DesignWidth - 6, DesignHeight - 6));
+        ctx.DrawLine(Sheen, new Point(5, 3.6), new Point(DesignWidth - 5, 3.6));
         if (!PowerOn) return;
 
         using var dim = ctx.PushOpacity(Dim ? 0.5 : 1);
-        RenderMeters(ctx);
-        RenderFilters(ctx);
-        RenderAnnunciators(ctx);
-        RenderFrequencies(ctx);
-        RenderScale(ctx);
-    }
-
-    // ---- bar meters ----
-
-    private void RenderMeters(DrawingContext ctx)
-    {
-        bool tx = Transmitting;
-        if (tx)
+        string? mode = Mode;
+        double x = 28;
+        foreach (string name in new[] { "LSB", "USB", "CW", "RTTY", "AM", "FM" })
         {
-            RetroPaint.Label(ctx, "PWR", 206, 74, 4.4, VfdBrush);
-            double fs = PowerFullScale;
-            ScaleMarks(ctx, 66, (5, Watts(fs / 6), false), (10, Watts(fs / 3), false), (20, Watts(fs * 2 / 3), false),
-                (28.6, Watts(fs) + "W", false));
+            Word(ctx, name, x, 19, mode == name, VfdBrush);
+            x += 27;
         }
-        else
-        {
-            RetroPaint.Label(ctx, "S", 210, 74, 5, VfdBrush);
-            ScaleMarks(ctx, 66, (2, "1", false), (6, "3", false), (10, "5", false), (14, "7", false), (17.5, "9", false),
-                (21.5, "+20", true), (25.5, "40", true), (29, "60dB", true));
-        }
-        Bars(ctx, 69, TopMeter, tx ? MeterSegments : 18);
+        Word(ctx, "RIT", 226, 19, Rit, VfdBrush);
+        Word(ctx, "⊿TX", 253, 19, Xit, VfdBrush);
 
-        switch (MidMeterKind)
-        {
-            case VfdMidMeter.Alc:
-                RetroPaint.Label(ctx, "ALC", 206, 91, 4.4, VfdBrush);
-                // The ALC zone: a bracket over the segments the meter should stay within.
-                var pen = new Pen(VfdBrush, 0.5);
-                double x0 = BarX, x1 = BarX + 18 * BarPitch - 1.6;
-                ctx.DrawLine(pen, new Point(x0, 81), new Point(x1, 81));
-                ctx.DrawLine(pen, new Point(x0, 81), new Point(x0, 83.5));
-                ctx.DrawLine(pen, new Point(x1, 81), new Point(x1, 83.5));
-                Bars(ctx, 86, MidMeter, 18);
-                break;
-            case VfdMidMeter.Comp:
-                RetroPaint.Label(ctx, "COMP", 204, 91, 4.4, VfdBrush);
-                ScaleMarks(ctx, 83, (10, "10", false), (20, "20", false), (28.8, "dB", false));
-                Bars(ctx, 86, MidMeter, MeterSegments);
-                break;
-            default:
-                RetroPaint.Label(ctx, "SWR", 206, 91, 4.4, VfdBrush);
-                ScaleMarks(ctx, 83, (1, "1", false), (5, "1.5", false), (9, "2", false), (13, "3", false), (29, "∞", true));
-                Bars(ctx, 86, MidMeter, 12);
-                break;
-        }
+        string? entry = EntryText;
+        string main = entry is null ? Frequency(MainHz) : Entry(entry);
+        Seven(ctx, MainX, MainY, MainW, MainH, main, Vfd);
+        if (entry is null) MarkDigit(ctx, main, SelectedDigit);
+        Seven(ctx, 213, 34, 12, 24, Offset(OffsetHz), Vfd);
+        Seven(ctx, 296, 34, 12, 24, Math.Clamp(MemoryNumber, 0, 99).ToString("00"), Red);
 
-        RetroPaint.Label(ctx, "SUB", 206, 108, 4.4, VfdBrush);
-        ScaleMarks(ctx, 100, (2, "1", false), (10, "5", false), (17.5, "9", false), (25.5, "40", true));
-        Bars(ctx, 103, SubMeter, 18);
+        Word(ctx, "TONE", 68, 76, Tone, VfdBrush);
+        Word(ctx, "NARROW", 104, 76, Narrow, VfdBrush);
+        Word(ctx, "GENE", 142, 76, Gene, VfdBrush);
+        Word(ctx, "SPLIT", 172, 76, Split, RedBrush);
+        Word(ctx, "MEMO", 215, 76, Memo, RedBrush);
+        string? vfo = Memo ? null : Vfo;
+        Word(ctx, "VFO A", 260, 76, vfo == "A", RedBrush);
+        Word(ctx, "VFO B", 304, 76, vfo == "B", RedBrush);
     }
 
-    private static string Watts(double w) => w >= 10 ? Math.Round(w).ToString("0") : w.ToString("0.#");
+    private const double MainX = 14, MainY = 26, MainW = 18.5, MainH = 35;
 
-    private static void ScaleMarks(DrawingContext ctx, double baseline, params (double Segment, string Text, bool Red)[] marks)
+    // A bright bar under the digit TS has selected, counting from the right-hand end.
+    private static void MarkDigit(DrawingContext ctx, string text, int digit)
     {
-        foreach (var (seg, text, red) in marks)
-            RetroPaint.Label(ctx, text, BarX + seg * BarPitch, baseline, 4.4, red ? RedBrush : VfdBrush);
-    }
-
-    private static void Bars(DrawingContext ctx, double y, double segments, int redFrom)
-    {
-        int lit = (int)Math.Round(Math.Clamp(double.IsNaN(segments) ? 0 : segments, 0, MeterSegments));
-        for (int i = 0; i < MeterSegments; i++)
+        int place = text.Count(c => c != '.');
+        if (digit < 1 || digit > place) return;
+        double x = MainX;
+        foreach (char c in text)
         {
-            var r = new Rect(BarX + i * BarPitch, y, BarW, BarH);
-            if (i >= lit) { ctx.FillRectangle(BarOff, r); continue; }
-            var c = i >= redFrom ? Red : Vfd;
-            ctx.FillRectangle(new SolidColorBrush(c, 0.16), r.Inflate(1.1));
-            ctx.FillRectangle(i >= redFrom ? RedBrush : VfdBrush, r);
+            if (c == '.') { x += PointPitch * MainW; continue; }
+            if (place-- == digit) break;
+            x += DigitPitch * MainW;
         }
+        var bar = new Rect(x, MainY + MainH + 2, MainW, 2.4);
+        ctx.DrawRectangle(new SolidColorBrush(Red, 0.25), null, bar.Inflate(1.4), 2, 2);
+        ctx.DrawRectangle(RedBrush, null, bar, 1, 1);
     }
 
-    // ---- filters and annunciators ----
+    private static void Word(DrawingContext ctx, string text, double x, double baseline, bool on, IBrush lit) =>
+        RetroPaint.Label(ctx, text, x, baseline, 7.4, on ? lit : Unlit);
 
-    private void RenderFilters(DrawingContext ctx)
-    {
-        RetroPaint.Label(ctx, "8.83", 404, 72, 4.6, AmberBrush);
-        RetroPaint.Label(ctx, Filter1Text ?? "", 404, 80, 5, VfdBrush);
-        RetroPaint.Label(ctx, "455", 404, 94, 4.6, AmberBrush);
-        RetroPaint.Label(ctx, Filter2Text ?? "", 404, 102, 5, VfdBrush);
-    }
-
-    private void RenderAnnunciators(DrawingContext ctx)
-    {
-        (string Text, bool On, IBrush Lit)[] row =
-        [
-            ("F.LOCK", FLock, VfdBrush), ("DATA", Data, VfdBrush), ("PRG", Prg, VfdBrush), ("SCAN", Scan, VfdBrush),
-            ("M.SCR", MScr, VfdBrush), ("RIT", Rit, AmberBrush), ("XIT", Xit, AmberBrush), ("", Fine, VfdBrush),
-            ("M.CH", MCh, VfdBrush),
-        ];
-        for (int i = 0; i < row.Length; i++)
-        {
-            double x = 434 + i * 27;
-            var brush = row[i].On ? row[i].Lit : Unlit;
-            if (row[i].Text.Length > 0) { RetroPaint.Label(ctx, row[i].Text, x, 50, 4.8, brush); continue; }
-            // The fine-tuning star, drawn: a font may not have one.
-            var pen = new Pen(brush, 0.8, lineCap: PenLineCap.Round);
-            for (int a = 0; a < 180; a += 60)
-            {
-                var p = RetroPaint.Polar(a, 2.1);
-                ctx.DrawLine(pen, new Point(x + p.X, 48.3 + p.Y), new Point(x - p.X, 48.3 - p.Y));
-            }
-        }
-    }
-
-    // ---- frequencies ----
-
+    // Seven digits and two points, so 100 MHz and up drops the point's place, not a digit.
     private static string Frequency(long hz)
     {
         hz = Math.Max(0, hz);
         return $"{hz / 1_000_000}.{hz % 1_000_000 / 1000:000}.{hz % 1000 / 10:00}".PadLeft(9);
     }
 
-    private void RenderFrequencies(DrawingContext ctx)
+    // What has been keyed, against the right-hand end. A point takes no digit's place.
+    private static string Entry(string typed)
     {
-        string? entry = EntryText;
-        string main = entry is not null ? (entry.Length == 0 ? "-" : entry).PadLeft(5) + ".00" : Frequency(MainHz);
-        Seven(ctx, 424, 58, 15, 27, main.PadLeft(9), Vfd);
-        RetroPaint.Label(ctx, "kHz", 594, 85, 5.4, VfdBrush);
-
-        int off = OffsetHz;
-        string offset = (off < 0 ? "-" : " ") + (Math.Abs(off) / 1000.0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-        Seven(ctx, 604, 68, 8, 15, offset, Vfd);
-        RetroPaint.Label(ctx, "kHz", 660, 83, 4.8, VfdBrush);
-
-        string? rx = RxVfo;
-        (string Name, double Y)[] vfos = [("A", 66), ("B", 78), ("M", 90)];
-        foreach (var (name, y) in vfos)
-        {
-            bool on = rx == name;
-            var box = new Rect(676, y - 6, 9, 8);
-            if (on) ctx.DrawRectangle(new SolidColorBrush(Vfd, 0.16), null, box.Inflate(1.2), 2, 2);
-            ctx.DrawRectangle(on ? VfdBrush : SegmentOff, null, box, 1, 1);
-            RetroPaint.Label(ctx, name, 680.5, y + 0.4, 5.4, Ink);
-        }
-        if (Split) RetroPaint.Label(ctx, "SPLIT", 712, 60, 5.2, RedBrush);
-        if (TfWatch) RetroPaint.Label(ctx, "TF-W", 742, 60, 5.2, VfdBrush);
-
-        Seven(ctx, 694, 64, 9.5, 17, Frequency(TxHz), Vfd);
-        if (SubOn)
-        {
-            var box = new Rect(668, 101, 19, 8);
-            ctx.DrawRectangle(new SolidColorBrush(Amber, 0.16), null, box.Inflate(1.2), 2, 2);
-            ctx.DrawRectangle(AmberBrush, null, box, 1, 1);
-            RetroPaint.Label(ctx, "SUB", 677.5, 107.2, 5, Ink);
-            Seven(ctx, 694, 94, 9.5, 17, Frequency(SubHz), Amber);
-        }
+        if (typed.Length == 0) typed = "-";
+        int digits = typed.Count(c => c != '.');
+        return digits > 7 ? typed[^7..] : new string(' ', 7 - digits) + typed;
     }
 
-    // The analogue sub-scale: where the frequency sits within its megahertz.
-    private void RenderScale(DrawingContext ctx)
+    // kHz: to 10 Hz below 10 kHz, to 100 Hz above.
+    private static string Offset(int hz)
     {
-        var faint = new SolidColorBrush(Vfd, 0.7);
-        for (int i = 0; i <= 100; i++)
-        {
-            double x = 428 + i * 2.16;
-            bool big = i % 10 == 0;
-            ctx.FillRectangle(big ? VfdBrush : faint, new Rect(x - 0.2, 113, big ? 0.7 : 0.4, big ? 5 : 2.6));
-            if (big) RetroPaint.Label(ctx, (i * 10).ToString(), x, 125, 4.2, VfdBrush);
-        }
-        double fraction = Math.Max(0, MainHz) % 1_000_000 / 1e6;
-        var mark = new Rect(428 + fraction * 216 - 1, 106, 2, 9);
-        ctx.FillRectangle(new SolidColorBrush(Red, 0.2), mark.Inflate(1.2));
-        ctx.FillRectangle(RedBrush, mark);
+        double khz = Math.Abs(hz) / 1000.0;
+        return (hz < 0 ? "-" : " ") + khz.ToString(khz < 9.995 ? "0.00" : "00.0", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     // ---- seven-segment digits ----
+
+    private const double Thickness = 0.17, DigitPitch = 1.36, PointPitch = Thickness * 2.1;   // parts of a digit's width
 
     // Segments: a top, b upper right, c lower right, d bottom, e lower left, f upper left, g middle.
     private static string Segments(char ch) => ch switch
@@ -340,7 +181,7 @@ public sealed class VfdDisplay : Control
     /// </summary>
     private static void Seven(DrawingContext ctx, double x, double y, double w, double h, string text, Color color)
     {
-        double t = w * 0.17;              // segment thickness
+        double t = w * Thickness;             // segment thickness
         var on = new StreamGeometry();
         var off = new StreamGeometry();
         using (var lit = on.Open())
@@ -351,7 +192,7 @@ public sealed class VfdDisplay : Control
                 if (ch == '.')
                 {
                     Box(lit, x - t * 0.5, y + h - t * 1.1, t * 1.1, t * 1.1);
-                    x += t * 2.1;
+                    x += w * PointPitch;
                     continue;
                 }
                 string s = Segments(ch);
@@ -364,7 +205,7 @@ public sealed class VfdDisplay : Control
                 Bar(s.Contains('b') ? lit : dark, r, top, r, mid, t);
                 Bar(s.Contains('e') ? lit : dark, l, mid, l, bot, t);
                 Bar(s.Contains('c') ? lit : dark, r, mid, r, bot, t);
-                x += w * 1.36;
+                x += w * DigitPitch;
             }
         }
         // Lean the digits 7 degrees, pivoting on their bottom edge.

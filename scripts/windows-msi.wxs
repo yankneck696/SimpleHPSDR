@@ -1,0 +1,55 @@
+<!-- The Windows MSI for the IC-765 style panel (WiX 5; built by make-msi.ps1).
+
+     Installs for the current user only (no administrator password) in
+     %LOCALAPPDATA%\Programs\SimpleHPSDR IC-765, beside an ordinary
+     SimpleHPSDR if there is one, with Start menu and desktop shortcuts that
+     open the panel. Both use the same settings, in %LOCALAPPDATA%\SimpleHPSDR,
+     which uninstalling leaves. Installing a newer MSI replaces this one. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- The UpgradeCode is how Windows knows a newer MSI is the same program: never change it. -->
+  <Package Name="SimpleHPSDR IC-765 panel" Manufacturer="SimpleHPSDR contributors" Version="$(AppVersion)"
+           UpgradeCode="7E0B6C52-3B0D-4C1B-9E57-6A1B0C2F7650" Scope="perUser" Compressed="yes">
+    <!-- A rebuild has the same version, and still has to replace what is installed. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
+
+    <Icon Id="AppIcon" SourceFile="$(IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/kingsqueak/SimpleHPSDR" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="SimpleHPSDR IC-765" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="SimpleHPSDR IC-765 panel">
+      <ComponentGroupRef Id="ProgramFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="0C5D6F0E-2D1A-4C64-8B0D-1F3A5E9C7651">
+        <Shortcut Id="StartMenuLink" Name="IC-765 Panel" Description="SimpleHPSDR with the IC-765 style front panel"
+                  Target="[INSTALLFOLDER]SimpleHPSDR.exe" Arguments="--retro" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+        <RegistryValue Root="HKCU" Key="Software\SimpleHPSDR IC-765 panel" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="5B7E1C94-6A3F-4E0B-A7D2-9C4F2E8D7652">
+        <Shortcut Id="DesktopLink" Name="IC-765 Panel" Description="SimpleHPSDR with the IC-765 style front panel"
+                  Target="[INSTALLFOLDER]SimpleHPSDR.exe" Arguments="--retro" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+        <RegistryValue Root="HKCU" Key="Software\SimpleHPSDR IC-765 panel" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="ProgramFiles" Directory="INSTALLFOLDER">
+      <Files Include="!(bindpath.app)\**" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>

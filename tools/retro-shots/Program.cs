@@ -36,8 +36,7 @@ foreach (int scale in new[] { 1, 3 })
     window.Close();
 }
 
-// The whole panel (Views/RetroMainView) at 1100 and 3300 wide, to compare
-// with the mockup. Nothing in it is wired, so it needs no view model.
+// The whole panel (Views/RetroMainView) at 1100 and 3300 wide, to look at. Nothing in it is wired, so it needs no view model.
 foreach (int width in new[] { 1100, 3300 })
 {
     var window = new Window
@@ -104,10 +103,10 @@ static class Sheet
         };
         At(c, new VfdDisplay
         {
-            MainHz = 28_450_000, TxHz = 28_280_000, SubHz = 28_090_000, SubOn = true, RxVfo = "A", Split = true,
-            Rit = true, OffsetHz = -1250, Fine = true, FLock = true, Filter1Text = "2.7k", Filter2Text = "2.4k",
-            TopMeter = VfdDisplay.SegmentsForDbm(-58), MidMeter = 0, SubMeter = VfdDisplay.SegmentsForDbm(-91),
-        }, 20, 12, 720, 116);
+            MainHz = 21_276_500, Mode = "USB", Rit = true, Xit = true, OffsetHz = -9900, MemoryNumber = 48, Split = true,
+        }, 20, 12, 342, 84);
+        At(c, new RetroAnalogMeter { Needle = RetroAnalogMeter.ForDbm(-58) }, 380, 12, 173, 84);
+        At(c, new RetroAnalogMeter { Needle = RetroAnalogMeter.ForSwr(1.5), PowerFullScale = 10 }, 566, 12, 173, 84);
 
         // Main tuning knob.
         Knob(c, 110, 232, 81, new RetroKnob { Kind = RetroKnobKind.Encoder, IsDial = true });
@@ -139,14 +138,17 @@ static class Sheet
         At(c, new RetroButton { TopLabel = "FULL", HasLed = true }, 514, 240, 13, 17);
         At(c, new RetroButton { Label = "RX↔SUB", LabelSize = 5 }, 544, 242, 38, 13);
         At(c, new RetroButton { Label = "M▸VFO", LabelSize = 5.4 }, 588, 242, 38, 17);
+        At(c, new RetroButton { Label = "5", SubLabel = "14", Look = RetroKeyLook.Bronze }, 640, 240, 46, 19);
+        At(c, new RetroButton { Label = "ENT", LabelSize = 7.4, Look = RetroKeyLook.Gold }, 692, 240, 46, 19);
+        At(c, new RetroButton { Look = RetroKeyLook.Latch, Lit = true }, 656, 270, 17, 46);
+        At(c, new RetroButton { Look = RetroKeyLook.Latch }, 678, 270, 17, 46);
+        At(c, new RetroButton { Look = RetroKeyLook.Lever }, 700, 270, 40, 44);
 
-        // A second display state: transmitting, entry in progress, dimmed sub off.
+        // A second display state: entry in progress, in memory mode.
         At(c, new VfdDisplay
         {
-            EntryText = "142", TxHz = 7_150_000, RxVfo = "B", Transmitting = true, MidMeterKind = VfdMidMeter.Swr,
-            TopMeter = VfdDisplay.SegmentsForWatts(85, 150), MidMeter = VfdDisplay.SegmentsForSwr(1.4), Xit = true, MCh = true,
-            Filter1Text = "500", Filter2Text = "500", MainHz = 7_150_000,
-        }, 400, 270, 340, 54.8);
+            EntryText = "14.2", Vfo = "B", Mode = "CW", Narrow = true, Memo = true, MemoryNumber = 7,
+        }, 400, 266, 244, 60);
         return c;
     }
 }
@@ -220,8 +222,8 @@ static class Probe
 
         // Leave the sheet as it was drawn before, without the focus ring.
         Sheet.Pot.Value = 7; Sheet.Ring.Value = 1; Sheet.Inner.Value = 5; Sheet.Switch.SelectedIndex = 2;
-        w.MouseDown(new Point(700, 300), Avalonia.Input.MouseButton.Left, none);
-        w.MouseUp(new Point(700, 300), Avalonia.Input.MouseButton.Left, none);
+        w.MouseDown(new Point(750, 150), Avalonia.Input.MouseButton.Left, none);
+        w.MouseUp(new Point(750, 150), Avalonia.Input.MouseButton.Left, none);
         Pump();
         return _ok;
     }

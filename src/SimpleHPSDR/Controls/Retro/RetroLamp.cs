@@ -5,9 +5,11 @@ using Avalonia.Media;
 namespace SimpleHPSDR.Controls.Retro;
 
 /// <summary>
-/// A status lamp on the strip under the display (ON AIR, AT TUNE, AIP, SUB).
+/// A status lamp (the tuner's WAIT; TRANSMIT, RECEIVE, DATA and FM TONE).
 /// The control's box is the lamp (16 x 4 on the panel); <see cref="Label"/> is
-/// lettered just above it, outside the box. It only shows; it takes no input.
+/// lettered just above it, outside the box. With <see cref="Plate"/> the box is
+/// a dark plate with the lamp at its left end and the label at its right. It
+/// only shows; it takes no input.
 /// </summary>
 public sealed class RetroLamp : Control
 {
@@ -18,15 +20,20 @@ public sealed class RetroLamp : Control
     public static readonly StyledProperty<Color> LedColorProperty =
         AvaloniaProperty.Register<RetroLamp, Color>(nameof(LedColor), RetroPaint.LedGreen);
 
+    public static readonly StyledProperty<bool> PlateProperty =
+        AvaloniaProperty.Register<RetroLamp, bool>(nameof(Plate));
+
+    public bool Plate { get => GetValue(PlateProperty); set => SetValue(PlateProperty, value); }
     public string? Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
     public bool Lit { get => GetValue(LitProperty); set => SetValue(LitProperty, value); }
     public Color LedColor { get => GetValue(LedColorProperty); set => SetValue(LedColorProperty, value); }
 
+    private static readonly IBrush PlateFace = RetroPaint.Vertical((0, "#46433f"), (0.12, "#35322f"), (1, "#282624"));
     private static readonly IBrush Off = new SolidColorBrush(Color.Parse("#1b1b1b"));
 
     static RetroLamp()
     {
-        AffectsRender<RetroLamp>(LabelProperty, LitProperty, LedColorProperty);
+        AffectsRender<RetroLamp>(LabelProperty, LitProperty, LedColorProperty, PlateProperty);
         IsHitTestVisibleProperty.OverrideDefaultValue<RetroLamp>(false);
     }
 
@@ -36,8 +43,14 @@ public sealed class RetroLamp : Control
     {
         double w = Bounds.Width, h = Bounds.Height;
         if (w <= 0 || h <= 0) return;
-        if (!string.IsNullOrEmpty(Label)) RetroPaint.Label(ctx, Label, w / 2, -3, 5);
         var lamp = new Rect(0, 0, w, h);
+        if (Plate)
+        {
+            ctx.DrawRectangle(PlateFace, null, lamp, 1, 1);
+            RetroPaint.Label(ctx, Label ?? "", w - 5, h / 2 + 2.3, 6.2, anchor: 1);
+            lamp = new Rect(7, h / 2 - 2.6, 13, 5.2);
+        }
+        else if (!string.IsNullOrEmpty(Label)) RetroPaint.Label(ctx, Label, w / 2, -3, 5);
         if (Lit)
         {
             var c = LedColor;

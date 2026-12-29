@@ -604,15 +604,15 @@ panel), SimpleHPSDR runs beside the G2's p2app: see [docs/g2-pi.md](docs/g2-pi.m
 
 ## Retro front panel
 
-A third layout draws a front panel in the style of a 1990s HF transceiver,
-and you run the radio from it: turn the knobs with the mouse wheel or by
-dragging, click the keys. It is a skin only. Each knob and key works a
-setting SimpleHPSDR already has (AF is the volume, RF the AGC threshold, the
-SSB slope knobs the filter edges, REC/SEND is MOX), so nothing changes when
-you switch back. Hover over a control for what it does; a few that have no
-counterpart in SimpleHPSDR say "not connected".
+A third layout draws a front panel laid out like an Icom IC-765, and you run
+the radio from it: turn the knobs with the mouse wheel or by dragging, click
+the keys. It is a skin only. Each knob and key works a setting SimpleHPSDR
+already has (AF is the volume, RF the AGC threshold, the TRANSMIT lever is
+MOX), so nothing changes when you switch back. FUNC gives the next key its
+second function, as on the radio. Hover over a control for what it does; a few
+that have no counterpart in SimpleHPSDR say "not connected".
 
-![The retro front panel on 40 m, with the panadapter on its monitor](docs/retro.png)
+![The retro front panel on its own](docs/retro.png)
 
 Choose it from the view button's right-click menu, the touch layout's View
 button, or Config > Radio > Layout; `simplehpsdr --retro` opens it for one
@@ -621,6 +621,84 @@ panel keeps its shape and grows with the window, so a larger window makes
 the lettering easier to read. SCOPE, under the display, shows or hides
 RX1's panadapter on the monitor above the panel. Help > Retro front panel
 lists every control.
+
+The panel is drawn for this project. It is not made or endorsed by Icom, whose
+name appears only to say which radio's layout it follows.
+
+## CI-V
+
+Config > CAT & TCI has a CI-V port for programs that control an Icom: choose
+IC-765 in the program (address 2C). It works over a serial port, or with none
+named over TCP port 7650 on the same computer. An IC-765 has no transmit
+command, so CI-V cannot key the radio.
+
+| Command | Does |
+|---|---|
+| 00, 05 / 03 | Set / read the frequency |
+| 01, 06 / 04 | Set / read the mode (LSB 0, USB 1, AM 2, CW 3, RTTY 4, FM 5) |
+| 02 | Read the tuning range |
+| 07 | VFO mode; with 00 VFO A, 01 VFO B, A0 A=B, B0 exchange A and B |
+| 08 | Memory mode; with 01 to 48 choose a memory |
+| 09, 0A, 0B | Memory write, memory to VFO, memory clear |
+| 0E 01, 0E 00 | Start, stop the memory scan |
+| 0F 01, 0F 00 | Split on, off |
+
+## Panel CAT
+
+Config > CAT & TCI has a panel CAT port with Thetis's "ZZ" commands for the
+retro front panel's controls. Tick **CAT server** as well, then point your
+program at TCP port 19190 (or a serial port) instead of the CAT server: what
+panel CAT doesn't have, such as `ZZFA`, `ZZMD`, `ZZTX`, `ZZPC` and `IF`, goes
+on to it. If a program leaves with the radio keyed, the radio is unkeyed.
+
+Send a command with no value to read it. A set has exactly the digits shown and
+no answer; a mistake is answered `?;`. `±` is a sign, which counts as a digit's place.
+
+| Control | Command | Values |
+|---|---|---|
+| VFO A/B, VFO/MEMO | `FR` | 0 VFO A, 1 VFO B, 2 memory |
+| VFO B's frequency | `ZZFB` | 11 digits, Hz |
+| SPLIT | `ZZSP` | 0, 1 |
+| A=B, exchange, FUNC+CLEAR | `ZZVS` | 0 A to B, 1 B to A, 2 exchange, 3 add the offset |
+| Mode keys | `ZZMD` | 00 LSB, 01 USB, 03 CWL, 04 CWU, 05 FM, 06 AM, 07 DIGU, 09 DIGL, 10 SAM |
+| Band keys | `ZZBS` | 160, 080, 040, 030, 020, 017, 015, 012, 010; 888 is general coverage |
+| Main dial, one click | `ZZSA`, `ZZSB` | down, up; no value |
+| TS, the selected digit | `ZZAC` | 02 10 Hz, 05 100 Hz, 08 1 kHz, 14 10 kHz, 21 100 kHz, 24 1 MHz, 25 10 MHz; or no digit and a step of 00 1 Hz, 07 500 Hz, 11 5 kHz |
+| LOCK | `ZZVL` | 0, 1 |
+| RIT, ⊿TX | `ZZRT`, `ZZXS` | 0, 1 |
+| RIT, ⊿TX offset | `ZZRF`, `ZZXF` | ±0000, Hz |
+| CLEAR | `ZZRC`, `ZZXC` | no value |
+| Memory channel | `MC` | 001 to 048 |
+| M▸VFO | `ZZMX` | 001 to 048 |
+| WRITE | `ZZMZ`, `ZZMY` | 001 to 048 (replaces what is there); the next empty one, no value |
+| M-CL | `ZZMW` | 001 to 048 (clears it, as in Thetis) |
+| Memories stored | `ZZMV` | read only |
+| SCAN | `SC` | 0, 1 |
+| /N keys | `ZZFI` | 00 up, widest to narrowest |
+| RX TONE, filter edges | `ZZFL`, `ZZFH` | ±0000, Hz from the carrier |
+| CW 250Hz, filter width | `ZZIS` | 00250, Hz |
+| IF SHIFT | `ZZIT`, `ZZIU` | ±0000 Hz, 0 is off; reset, no value |
+| NOTCH | `ZZNT` | 0, 1 |
+| AF, mute | `ZZAG`, `ZZMA` | 000 to 100; 0, 1 |
+| RF (AGC threshold) | `ZZAR` | +030 to +120 |
+| AGC | `ZZGT` | 0 fixed, 1 long, 2 slow, 3 medium, 4 fast |
+| SQL | `ZZSO`, `ZZSQ` | 0, 1; 000 tightest to 160 open |
+| NB, NB WIDE, NB LEVEL | `ZZNA`, `ZZNB`, `ZZNL` | 0, 1; 0, 1; 000 to 100, lower blanks more |
+| PRE/ATT | `ZZPA`, `ZZRX` | 0 off, 1 preamp, 2 to 4 for 10 to 30 dB; 00 to 31 dB |
+| TRANSMIT lever | `ZZTX` | 0, 1 (**transmits**) |
+| TUNER, tune power | `ZZTU`, `ZZTO` | 0, 1 (**transmits**); 000 to 100 |
+| RF PWR, MIC GAIN | `ZZPC`, `ZZMG` | 000 to 100; ±00 dB |
+| COMP, its gain | `ZZCP`, `ZZCT` | 0, 1; 00 to 20 dB |
+| VOX, VOX GAIN, VOX DELAY | `ZZVE`, `ZZVG`, `ZZXH` | 0, 1; 0000 to 1000, the threshold from -60 to 0 dB; 0100 to 2000 ms |
+| MONI, MONITOR GAIN | `ZZMO`, `ZZTM` | 0, 1; 000 to 100 |
+| FULL BK-IN, ELEC-KEY SPEED, CW PITCH | `ZZCB`, `ZZCS`, `ZZCL` | 0, 1; 05 to 50 WPM; 0200 to 1200 Hz |
+| FM/TONE, the tone | `ZZTA`, `ZZTB` | 0, 1; 01 to 49 |
+| METER | `ZZMT` | 00 power, 09 COMP, 10 ALC, 13 SWR |
+| The needle on receive | `ZZSM0` | read only |
+
+Not by CAT: POWER, FUNC, SPEECH and the voice keyer, SCOPE, CONFIG and the
+dimmer, and the controls that aren't connected to anything (FAST/SLOW, SELECT,
+MIC TONE and the NOTCH knob).
 
 ## Ulanzi Dial (Mac)
 
@@ -646,6 +724,8 @@ cd SimpleHPSDR
 scripts/build-engine.sh          # publishes the engine to artifacts/engine/<rid>
 dotnet run --project src/SimpleHPSDR
 ```
+
+On Windows, `scripts\make-msi.cmd` builds an MSI that installs the retro panel for the current user, with Start menu and desktop shortcuts (no Bash or Inno Setup needed).
 
 `scripts/make-dmg.sh`, `scripts/make-linux.sh` and `scripts/make-windows.sh` build the packages; CI turns the Windows folder into an installer with `scripts/windows-installer.iss` (Inno Setup 6). Set
 `SIMPLEHPSDR_ENGINE` to use an engine binary elsewhere.

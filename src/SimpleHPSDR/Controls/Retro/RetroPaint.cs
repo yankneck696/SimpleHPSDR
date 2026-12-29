@@ -9,10 +9,12 @@ namespace SimpleHPSDR.Controls.Retro;
 /// Everything is in panel units: the panel is a fixed 1100 x 385 canvas inside
 /// a Viewbox, so one unit is one pixel only when the window is 1100 wide.
 /// </summary>
-internal static class RetroPaint
+public static class RetroPaint
 {
-    public static readonly Color LabelColor = Color.Parse("#c3c7cb");
+    public static readonly Color LabelColor = Color.Parse("#d3cbb8");
     public static readonly IBrush LabelBrush = new SolidColorBrush(LabelColor);
+    /// <summary>The memory controls' lettering.</summary>
+    public static readonly IBrush RedLabelBrush = new SolidColorBrush(Color.Parse("#ff5a48"));
     public static readonly IBrush KeyTextBrush = new SolidColorBrush(Color.Parse("#eceef0"));
     public static readonly IBrush FocusBrush = new SolidColorBrush(Color.Parse("#7fc4ff"));
     public static readonly Color LedGreen = Color.Parse("#6bf582");
@@ -65,12 +67,36 @@ internal static class RetroPaint
         IBrush? brush = null, int anchor = 0, Typeface? face = null, double spacing = 0)
     {
         if (string.IsNullOrEmpty(s)) return;
+        int delta = s.IndexOf('⊿');
+        if (delta >= 0) { WithTriangle(ctx, s, delta, x, baselineY, size, brush ?? LabelBrush, anchor, face); return; }
         if (spacing > 0) { Spaced(ctx, s, x, baselineY, size, brush ?? LabelBrush, anchor, face, spacing); return; }
         var ft = Text(s, size, brush ?? LabelBrush, face);
         double w = ft.WidthIncludingTrailingWhitespace * Squeeze;
         double left = anchor < 0 ? x : anchor > 0 ? x - w : x - w / 2;
         using (ctx.PushTransform(Matrix.CreateScale(Squeeze, 1) * Matrix.CreateTranslation(left, baselineY - ft.Baseline)))
             ctx.DrawText(ft, default);
+    }
+
+    // "⊿TX": Inter has no ⊿, so it is drawn, between the text either side of it.
+    private static void WithTriangle(DrawingContext ctx, string s, int at, double x, double baselineY, double size,
+        IBrush brush, int anchor, Typeface? face)
+    {
+        string before = s[..at], after = s[(at + 1)..];
+        double Width(string t) => t.Length == 0 ? 0 : Text(t, size, brush, face).WidthIncludingTrailingWhitespace * Squeeze;
+        double side = size * 0.72, gap = size * 0.1, wb = Width(before), w = wb + side + gap + Width(after);
+        double left = anchor < 0 ? x : anchor > 0 ? x - w : x - w / 2;
+        Label(ctx, before, left, baselineY, size, brush, -1, face);
+        var g = new StreamGeometry();
+        using (var c = g.Open())
+        {
+            double x0 = left + wb + size * 0.05, x1 = left + wb + side - size * 0.05, y0 = baselineY - size * 0.05;
+            c.BeginFigure(new Point(x0, y0), false);
+            c.LineTo(new Point(x1, y0));
+            c.LineTo(new Point(x1, baselineY - size * 0.68));
+            c.EndFigure(true);
+        }
+        ctx.DrawGeometry(null, new Pen(brush, size * 0.1), g);
+        Label(ctx, after, left + wb + side + gap, baselineY, size, brush, -1, face);
     }
 
     // Letter-spaced lettering (the badge, DIGITAL): one character at a time,
